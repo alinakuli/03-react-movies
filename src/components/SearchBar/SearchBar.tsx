@@ -44,5 +44,6 @@ export default function SearchBar({ onSubmit }: SearchBarProps) {
     </form>
      </div>
     <Toaster />
-</header>)
+        </header>
+    )
 }

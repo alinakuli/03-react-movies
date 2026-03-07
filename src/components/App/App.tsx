@@ -1,39 +1,63 @@
-import { StrictMode} from 'react'
+import { StrictMode, useState } from 'react'
+import toast, { Toaster } from 'react-hot-toast'
 import './App.module.css'
 //import components
 import SearchBar from '../SearchBar/SearchBar'
-import fetchMovies from '../../services/movieService.ts'
-//import libraries
-import toast, { Toaster } from 'react-hot-toast'
+import fetchMovies from '../../services/movieService'
+import MovieGrid from '../MovieGrid/MovieGrid'
+import Loader from '../Loader/Loader'
+import ErrorMessage from '../ErrorMessage/ErrorMessage'
+import MovieModal from '../MovieModal/MovieModal'
+//import types
+import type { Movie } from '../../types/movie'
 
 export default function App() {
   const noResults = () => toast('No movies found for your request.');
 
-  const onSubmit = (query: string) => {
-    console.log(query);
-    fetchMovies(query)
-      .then(movies => {
-        if (movies.length === 0) {
-          noResults();
-          return;
-        }
-      })
-      .catch(error => {
-        //handle error
-      });
-    //fetch movies based on query
-    //if no results, call noResults()
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isError, setIsError] = useState(false);
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const onSubmit = async (query: string) => {
+    setIsLoading(true);
+    setIsError(false);
+    
+    try {
+      const movies = await fetchMovies(query);
+      if (movies.length === 0) {
+        noResults();
+        return;
+      }
+      setMovies(movies);
+    } catch {
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  const onSelect = (movie: Movie) => {
+    setSelectedMovie(movie);
+    setIsModalOpen(true);
+  }
+
+  const onClose = () => {
+    setSelectedMovie(null);
+    setIsModalOpen(false);
   }
 
   return (
     <StrictMode>
-      <SearchBar onSubmit={onSubmit}/>
-      {/* <Loader />
-      <ErrorMessage />
-      <MovieGrid />
-      <MovieModal /> */}
+      <SearchBar onSubmit={onSubmit} />
+      {isError && <ErrorMessage />}
+      {isLoading && <Loader />}
+      {movies.length > 0 ? <MovieGrid movies={movies} onSelect={onSelect} /> : null}
       <Toaster />
-      
+      {isModalOpen && selectedMovie && (
+        <MovieModal movie={selectedMovie} onClose={onClose} />
+      )}
     </StrictMode>
   )
 }
